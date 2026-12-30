@@ -1,26 +1,29 @@
 targetScope = 'subscription'
 
 @minLength(1)
-@maxLength(64)
-@description('Name which is used to generate a short unique hash for each resource')
+@maxLength(40)
+@description('AZD environment name (use az305-lab).')
 param name string
 
 @minLength(1)
-@description('Primary location for all resources')
+@description('Azure region selected in the AZD environment.')
 param location string
 
 @secure()
-@description('SQL Server administrator password')
-param databasePassword string = ''
+@description('Lab-only SQL server password, supplied from AZURE_SQL_ADMIN_PASSWORD.')
+param databasePassword string
 
-param principalId string = ''
+param sqlLocation string = location
 
 var resourceToken = toLower(uniqueString(subscription().id, name, location))
 
 resource resourceGroup 'Microsoft.Resources/resourceGroups@2021-04-01' = {
   name: '${name}_group'
   location: location
-  tags: { 'azd-env-name': name }
+  tags: {
+    'azd-env-name': name
+    purpose: 'az305-lab'
+  }
 }
 
 module resources 'resources.bicep' = {
@@ -31,14 +34,16 @@ module resources 'resources.bicep' = {
     location: location
     resourceToken: resourceToken
     databasePassword: databasePassword
-    principalId: principalId
+    sqlLocation: sqlLocation
   }
 }
 
 output AZURE_LOCATION string = location
+output AZURE_RESOURCE_GROUP string = resourceGroup.name
+output AZURE_WEB_APP_NAME string = resources.outputs.AZURE_WEB_APP_NAME
+output AZURE_SQL_SERVER_NAME string = resources.outputs.AZURE_SQL_SERVER_NAME
+output AZURE_SQL_DATABASE_NAME string = resources.outputs.AZURE_SQL_DATABASE_NAME
+output AZURE_LOG_ANALYTICS_NAME string = resources.outputs.AZURE_LOG_ANALYTICS_NAME
+output AZURE_APPLICATION_INSIGHTS_NAME string = resources.outputs.AZURE_APPLICATION_INSIGHTS_NAME
 output WEB_URI string = resources.outputs.WEB_URI
-output CONNECTION_SETTINGS array = resources.outputs.CONNECTION_SETTINGS
 output WEB_APP_LOG_STREAM string = resources.outputs.WEB_APP_LOG_STREAM
-output WEB_APP_SSH string = resources.outputs.WEB_APP_SSH
-output WEB_APP_CONNECTIONSTRINGS string = resources.outputs.WEB_APP_CONNECTIONSTRINGS
-output WEB_APP_APPSETTINGS string = resources.outputs.WEB_APP_APPSETTINGS
